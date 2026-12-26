@@ -1,0 +1,26 @@
+---
+import '../../styles/preview.css';
+import { PATTERNS } from '../../data/patterns.ts';
+export function getStaticPaths() {
+  return PATTERNS.map((p) => ({ params: { id: p.id }, props: { name: p.name } }));
+}
+const files = import.meta.glob<string>('../../patterns/*/tailwind.html', { query: '?raw', import: 'default', eager: true });
+// Swap the example.com photos for a local drawing so the preview makes no outside requests.
+const blank = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'%3E%3Crect width='4' height='3' fill='%23cbd5e1'/%3E%3C/svg%3E";
+const html = files[`../../patterns/${Astro.params.id}/tailwind.html`].replace(/https:\/\/example\.com\/\w+\.jpg/g, blank);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{Astro.props.name} preview</title>
+  </head>
+  <body class="bg-white">
+    <main>
+      <h1 class="sr-only">{Astro.props.name} preview</h1>
+      <Fragment set:html={html} />
+    </main>
+  </body>
+</html>

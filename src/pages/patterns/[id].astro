@@ -1,0 +1,144 @@
+---
+import Base from '../../layouts/Base.astro';
+import { PATTERNS, notesText, type Pattern } from '../../data/patterns.ts';
+export function getStaticPaths() {
+  return PATTERNS.map((p) => ({ params: { id: p.id }, props: { p } }));
+}
+const { p } = Astro.props as { p: Pattern };
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const files = import.meta.glob<string>('../../patterns/*/*', { query: '?raw', import: 'default', eager: true });
+const code = (file: string) => files[`../../patterns/${p.id}/${file}`];
+const TABS = [
+  { key: 'blade', label: 'Sage Blade', file: 'sage.blade.php' },
+  { key: 'blocks', label: 'Core blocks', file: 'blocks.html' },
+  { key: 'tailwind', label: 'Tailwind HTML', file: 'tailwind.html' },
+];
+---
+<Base title={`${p.name}: Blade vs. Blocks | Free Tool`} description={`${p.summary} Copy it as Sage 11 Blade, WordPress core blocks or Tailwind HTML.`}>
+  <a class="inline-block py-2 font-bold text-accent underline underline-offset-4" href={base}>All patterns</a>
+  <p class="eyebrow mt-4">{p.category}</p>
+  <h1 class="headline mt-3 pb-1 text-[clamp(2rem,6vw,3rem)] font-black leading-[1.05] tracking-[-0.035em]">{p.name}</h1>
+  <p class="mt-3 text-lg text-muted">{p.summary}</p>
+
+  <section aria-labelledby="preview-h" class="mt-8">
+    <h2 id="preview-h" class="text-2xl font-extrabold">Preview</h2>
+    <p class="text-muted">Shows the Tailwind version. Blocks will look like your theme.</p>
+    <div class="mt-3 flex gap-3" role="group" aria-label="Preview width" data-widths hidden>
+      <button type="button" class="btn btn-outline" data-width="375" aria-pressed="false">Mobile</button>
+      <button type="button" class="btn btn-outline" data-width="1024" aria-pressed="false">Desktop</button>
+    </div>
+    <div class="mt-4 overflow-hidden rounded-xl border border-line bg-canvas" data-stage>
+      <iframe class="mx-auto block h-96 w-full border-0 bg-white" title={`${p.name} preview`} src={`${base}preview/${p.id}/`}></iframe>
+    </div>
+  </section>
+
+  <section aria-labelledby="code-h" class="mt-10">
+    <h2 id="code-h" class="text-2xl font-extrabold">Code</h2>
+    <div class="mt-3 flex flex-wrap gap-3" data-tabs aria-label="Code version" hidden>
+      {TABS.map((t) => <button type="button" class="btn btn-outline" role="tab" id={`tab-${t.key}`} aria-controls={`panel-${t.key}`}>{t.label}</button>)}
+    </div>
+    {TABS.map((t) => (
+      <div class="mt-4" id={`panel-${t.key}`} data-panel>
+        <h3 class="font-bold">{t.label}</h3>
+        <pre tabindex="0" aria-label={`${t.label} code`} class="mt-2 max-h-[28rem] overflow-auto rounded-xl bg-navy p-4 font-mono text-sm leading-relaxed text-white" style="overflow-wrap:normal"><code id={`code-${t.key}`}>{code(t.file)}</code></pre>
+        <button type="button" class="btn btn-solid mt-3" data-copy={`code-${t.key}`}>Copy {t.label}</button>
+      </div>
+    ))}
+  </section>
+
+  <div class="mt-10 grid gap-5 lg:grid-cols-2">
+    <section class="card" aria-labelledby="diff-h">
+      <h2 id="diff-h" class="text-xl font-extrabold">What changes between them</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5">{p.diff.map((d) => <li>{d}</li>)}</ul>
+      <button type="button" class="btn btn-outline mt-4" data-copy="notes">Copy Diff Notes</button>
+      <pre id="notes" hidden>{notesText(p)}</pre>
+    </section>
+    <section class="card" aria-labelledby="a11y-h">
+      <h2 id="a11y-h" class="text-xl font-extrabold">Accessibility choices</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5">{p.a11y.map((d) => <li>{d}</li>)}</ul>
+    </section>
+  </div>
+
+  <aside class="card mt-10">
+    <h2 class="text-lg font-bold">Want this built into your theme?</h2>
+    <p class="mt-1 text-muted">I build and repair WordPress sites for small businesses and agencies.</p>
+    <a class="mt-2 inline-block py-2 font-bold text-accent underline underline-offset-4" href="https://matthummel.com/" data-cta>See my work at matthummel.com</a>
+  </aside>
+</Base>
+
+<script>
+  // Analytics hook for GTM. Event names only.
+  const track = (event: string) => ((window as any).dataLayer ||= []).push({ event });
+  const toast = document.getElementById('toast')!;
+  let timer = 0;
+  const say = (message: string) => {
+    toast.textContent = message;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => (toast.textContent = ''), 2500);
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) =>
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById(button.dataset.copy!)!.textContent!);
+        say('Copied');
+        track('code_copied');
+      } catch {
+        say('Copy was blocked');
+      }
+    }),
+  );
+  document.querySelector('[data-cta]')!.addEventListener('click', () => track('cta_click'));
+
+  // Tabs. Without JavaScript all three blocks of code simply show.
+  const list = document.querySelector<HTMLElement>('[data-tabs]')!;
+  const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-panel]')];
+  list.hidden = false;
+  list.setAttribute('role', 'tablist');
+  panels.forEach((panel, i) => {
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tabs[i].id);
+  });
+  const select = (index: number) =>
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+  tabs.forEach((tab, i) => tab.addEventListener('click', () => select(i)));
+  list.addEventListener('keydown', (e) => {
+    const now = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    const next = e.key === 'ArrowRight' ? now + 1 : e.key === 'ArrowLeft' ? now - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    const index = (next + tabs.length) % tabs.length;
+    select(index);
+    tabs[index].focus();
+  });
+  select(0);
+
+  // Preview width. A wide layout is scaled down to fit a small screen.
+  const stage = document.querySelector<HTMLElement>('[data-stage]')!;
+  const frame = stage.querySelector('iframe')!;
+  const widths = document.querySelector<HTMLElement>('[data-widths]')!;
+  widths.hidden = false;
+  let width = window.innerWidth < 700 ? 375 : 1024;
+  const fit = () => {
+    const room = stage.clientWidth;
+    const scale = Math.min(1, room / width);
+    const height = frame.contentDocument?.querySelector('main')?.scrollHeight || 384;
+    Object.assign(frame.style, { width: `${width}px`, maxWidth: 'none', height: `${height}px`, transformOrigin: '0 0', transform: `scale(${scale})`, marginLeft: `${Math.max(0, (room - width * scale) / 2)}px`, marginRight: '0' });
+    stage.style.height = `${height * scale}px`;
+    widths.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.width) === width)));
+  };
+  widths.addEventListener('click', (e) => {
+    const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-width]');
+    if (!button) return;
+    width = Number(button.dataset.width);
+    fit();
+  });
+  frame.addEventListener('load', fit);
+  window.addEventListener('resize', fit);
+  fit();
+</script>
