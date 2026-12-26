@@ -30,7 +30,8 @@ After editing `blocks.html`, paste it into a real block editor and check for err
 
 ## Known limits
 
-- Not yet tried in a live WordPress editor or a real Sage 11 theme.
+- Block markup for all 8 patterns opened in the WordPress 7.2 editor (default block theme) with no invalid or fallback blocks.
+- Not yet tried in a real Sage 11 theme.
 - Older WordPress versions may ask to "recover" a block.
 - The preview shows the Tailwind version only.
 - `npm audit` flags build-time packages under Astro. The built site does not ship them.
