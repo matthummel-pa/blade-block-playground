@@ -15,12 +15,20 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="border-b border-line bg-card">
-      <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-        <a href="https://matthummel.com/" class="headline py-2 font-display text-sm font-black uppercase tracking-[0.06em]">Matt Hummel</a>
+      <div class="wrap flex items-center justify-between gap-3 py-4">
+        <a href="https://matthummel.com/" class="wordmark py-2">Matt Hummel</a>
         <a href="https://labs.matthummel.com/" class="py-2 font-display text-sm font-bold underline underline-offset-4">Dev hub</a>
       </div>
     </header>
-    <main id="main" tabindex="-1" class="mx-auto max-w-5xl px-4 py-10 sm:py-14"><slot /></main>
+    <main id="main" tabindex="-1" class="wrap py-12 sm:py-20"><slot /></main>
+    <footer class="bar">
+      <div class="wrap">
+        <a href="https://matthummel.com/">matthummel.com</a>
+        <a href="https://labs.matthummel.com/">More free tools</a>
+        <a href="https://github.com/matthummel-pa/blade-block-playground">Source on GitHub</a>
+        <a class="dot" href="https://matthummel.com/hire/">Available for projects</a>
+      </div>
+    </footer>
     <p class="toast" role="status" id="toast"></p>
   </body>
 </html>
